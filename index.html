@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OMNIAFORE — AI Voice Assistant</title>
+  <meta name="description" content="Real-time AI Voice Assistant by OMNIAFORE powered by Deepgram Nova-3 STT, Gemini 3.8 Flash, and Deepgram Aura-2 TTS." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305070a'/%3E%3Cpolygon points='5.5,6 10.6,6 16,20.2 16,26.8' fill='%23ffffff'/%3E%3Cpolygon points='26.5,6 21.4,6 16,20.2 16,26.8' fill='%2360a5fa'/%3E%3Cpolygon points='9.4,12.2 22.6,12.2 21.5,15.1 10.5,15.1' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    html, body {
+      background-color: #05070a;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: clip;
+    }
+    .font-editorial { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; }
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-azure {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      box-shadow: 0 0 26px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-azure:hover { filter: brightness(1.08); }
+    .mic-pulse {
+      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.65);
+      animation: micRing 1.6s infinite;
+    }
+    @keyframes micRing {
+      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.65); }
+      70% { box-shadow: 0 0 0 22px rgba(59, 130, 246, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+
+    /* Light Mode */
+    html.light { color-scheme: light; }
+    html.light body { background-color: #f8fafc; color: #09090b; }
+    html.light .glass-panel {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+    html.light .text-white { color: #09090b !important; }
+    html.light .text-zinc-200 { color: #27272a !important; }
+    html.light .text-zinc-300 { color: #3f3f46 !important; }
+    html.light .text-zinc-400 { color: #52525b !important; }
+    html.light .bg-white\/\[0\.04\],
+    html.light .bg-white\/\[0\.05\],
+    html.light .bg-\[\#0a0e17\] { background-color: #f1f5f9 !important; }
+    html.light .border-white\/10,
+    html.light .border-white\/\[0\.08\] { border-color: rgba(15, 23, 42, 0.1) !important; }
+    html.light .btn-azure,
+    html.light .bg-blue-600 { color: #ffffff !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600/40 selection:text-white">
+
+  <!-- Top Studio Header -->
+  <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-[#05070a]/85 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-white/10 via-[#0a0e16] to-blue-600/30 border border-white/15 flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <polygon points="5.5,6 10.6,6 16,20.2 16,26.8" fill="#ffffff" />
+            <polygon points="26.5,6 21.4,6 16,20.2 16,26.8" fill="#60a5fa" />
+            <polygon points="9.4,12.2 22.6,12.2 21.5,15.1 10.5,15.1" fill="#ffffff" />
+          </svg>
+        </span>
+        <div class="leading-tight truncate">
+          <p class="text-sm font-semibold tracking-[0.2em] uppercase text-white">OMNIA<span class="text-blue-400">FORE</span></p>
+          <p class="text-[11px] text-zinc-400 truncate">AI Voice Assistant</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] text-blue-300">
+          Deepgram Nova-3 &middot; Gemini 3.8 Flash &middot; Aura-2
+        </span>
+        <button id="audioToggleBtn" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-xs text-zinc-300 hover:text-white transition inline-flex items-center gap-1.5">
+          <i id="audioToggleIcon" data-lucide="volume-2" class="w-3.5 h-3.5 text-blue-400"></i>
+          <span id="audioToggleLabel">Voice On</span>
+        </button>
+        <button id="themeBtn" type="button" aria-label="Toggle theme" class="w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition">
+          <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Persona Switcher Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-4xl font-medium tracking-tight text-white">
+          Real-time <span class="font-editorial text-3xl sm:text-5xl text-blue-400">voice AI</span> that answers every call.
+        </h1>
+        <p class="mt-1.5 text-xs sm:text-sm text-zinc-400">
+          Hold the microphone to speak live (powered by Deepgram + Gemini 3.8 Flash on Vercel) or tap any sample caller prompt below.
+        </p>
+      </div>
+
+      <div id="personaSwitcher" class="flex flex-wrap gap-2" role="tablist">
+        <button type="button" data-persona="agency" class="persona-btn px-4 py-2 rounded-full text-xs font-medium bg-blue-600 text-white transition">OMNIAFORE Intake</button>
+        <button type="button" data-persona="clinic" class="persona-btn px-4 py-2 rounded-full text-xs font-medium bg-white/[0.05] border border-white/10 text-zinc-300 hover:text-white transition">Clinic Receptionist</button>
+        <button type="button" data-persona="school" class="persona-btn px-4 py-2 rounded-full text-xs font-medium bg-white/[0.05] border border-white/10 text-zinc-300 hover:text-white transition">School Helpdesk</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Interactive Voice Orb & Mic Stage (5 cols) -->
+      <section class="lg:col-span-5 glass-panel rounded-3xl p-6 flex flex-col items-center justify-between min-h-[540px] relative overflow-hidden">
+        <div class="w-full flex items-center justify-between text-xs">
+          <span id="callStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-emerald-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Ready for Call
+          </span>
+          <span id="latencyBadge" class="text-[11px] text-zinc-400">Standby</span>
+        </div>
+
+        <!-- 60fps Reactive Voice Waveform Canvas -->
+        <div class="relative w-full h-56 my-4 flex items-center justify-center">
+          <canvas id="voiceOrbCanvas" class="w-full h-full" aria-hidden="true"></canvas>
+          <button id="micActionBtn" type="button" aria-label="Start or stop speaking" class="absolute w-20 h-20 rounded-full btn-azure flex items-center justify-center text-white transition transform active:scale-95">
+            <i id="micActionIcon" data-lucide="mic" class="w-8 h-8"></i>
+          </button>
+        </div>
+
+        <div class="text-center">
+          <p id="micHintText" class="text-sm font-medium text-white">Tap microphone to speak</p>
+          <p id="personaDesc" class="mt-1 text-xs text-zinc-400 max-w-xs mx-auto">
+            Qualifies project inquiries, explains OMNIAFORE services, and books discovery calls.
+          </p>
+        </div>
+
+        <!-- One-Click Sample Caller Prompts -->
+        <div class="w-full mt-6 pt-5 border-t border-white/[0.08]">
+          <p class="text-[10px] uppercase tracking-[0.18em] text-zinc-500 mb-2.5 text-center">Or test a live caller scenario</p>
+          <div id="samplePrompts" class="flex flex-wrap justify-center gap-2"></div>
+        </div>
+      </section>
+
+      <!-- Right: Live Transcript & Automated Actions Log (7 cols) -->
+      <section class="lg:col-span-7 glass-panel rounded-3xl overflow-hidden flex flex-col h-[540px]">
+        <div class="px-5 py-4 border-b border-white/[0.08] bg-[#0a0e17] flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Live Call Transcript</p>
+            <p class="text-[11px] text-zinc-400">Real-time speech recognition, AI reply &amp; workflow triggers</p>
+          </div>
+          <button id="clearCallBtn" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-xs text-zinc-300 hover:text-white transition">
+            Clear Call
+          </button>
+        </div>
+
+        <div id="transcriptStream" class="chat-scroll flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+        <!-- Type-to-Test Fallback Input -->
+        <form id="textVoiceForm" class="p-4 border-t border-white/[0.08] bg-[#0a0e17] flex items-center gap-2.5">
+          <input
+            id="textVoiceInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Or type what a caller says to hear the AI reply..."
+            class="flex-1 px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/10 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500"
+          />
+          <button type="submit" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-white btn-azure shrink-0">
+            Speak
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const PERSONAS = {
+      agency: {
+        name: 'OMNIAFORE Intake Agent',
+        desc: 'Qualifies project inquiries, explains OMNIAFORE services, and books discovery calls.',
+        greeting: "Hello! You've reached OMNIAFORE. Are you looking to build a website, custom software, video edits, or AI automation today?",
+        samples: [
+          'We need a modern website and WhatsApp bot for our business.',
+          'How fast can you deliver a new landing page?',
+          'Can you book a quick discovery call for tomorrow at 4 PM?'
+        ],
+        rules: [
+          { match: ['website', 'whatsapp', 'bot', 'automation', 'software'], reply: 'We build responsive websites alongside WhatsApp and Voice AI automations under one roof. Would you like me to log your brief and book a 15-minute discovery call?', action: 'Lead Qualified · Website + AI Automation' },
+          { match: ['fast', 'time', 'long', 'weeks', 'deliver', 'sprint'], reply: 'Focused website sprints typically launch in 1 to 2 weeks with weekly progress demos. I can send you a quick timeline once you share your goals.', action: 'Timeline Shared · 1–2 Week Sprint' },
+          { match: ['book', 'call', 'tomorrow', 'schedule', 'appointment', '4 pm'], reply: 'Tomorrow at 4:00 PM is open. I have penciled in your discovery call with OMNIAFORE and queued a confirmation email.', action: 'Calendar Synced · Tomorrow 4:00 PM' }
+        ]
+      },
+      clinic: {
+        name: 'Clinic Front-Desk Voice Agent',
+        desc: 'Checks doctor availability, books patient appointments, and sends instant reminders.',
+        greeting: "Good day! Thank you for calling City Care Clinic. How can I assist you with an appointment or doctor timings today?",
+        samples: [
+          'I would like to book a dental checkup tomorrow morning.',
+          'What are the clinic timings on Saturday?',
+          'Do you accept walk-in patients?'
+        ],
+        rules: [
+          { match: ['book', 'dental', 'checkup', 'tomorrow', 'appointment'], reply: 'We have a morning slot available at 10:30 AM tomorrow with Dr. Mehta. Shall I confirm that appointment and text you the clinic directions?', action: 'Appointment Held · 10:30 AM Tomorrow' },
+          { match: ['timing', 'hours', 'saturday', 'open'], reply: 'The clinic is open Monday through Saturday from 9:00 AM to 7:00 PM, and closed on Sundays.', action: 'Clinic Hours Provided' },
+          { match: ['walk', 'emergency', 'urgent'], reply: 'Yes, walk-in patients are welcome during working hours, though booking ahead saves wait time.', action: 'Walk-In Policy Shared' }
+        ]
+      },
+      school: {
+        name: 'School Admissions Voice Desk',
+        desc: 'Answers parent questions on CBSE admissions, timings, and campus visits 24/7.',
+        greeting: "Welcome to the School Admissions Voice Desk. Ask me about Session 2026–27 admissions, classes offered, or campus office hours.",
+        samples: [
+          'Which classes and streams are open for 2026–27?',
+          'When can parents visit the campus office?',
+          'How do we apply for Class 11 Science?'
+        ],
+        rules: [
+          { match: ['class', 'stream', 'science', 'commerce', 'open', '11'], reply: 'Admissions for Session 2026–27 are open from Nursery to Class XII, including Science, Commerce, and Humanities streams in Senior Secondary.', action: 'Admission Info Provided · Nursery–XII' },
+          { match: ['visit', 'office', 'timing', 'hours'], reply: 'Parents can visit the school office Monday to Saturday between 9:00 AM and 5:00 PM for a guided tour and fee details.', action: 'Campus Visit Hours Shared' },
+          { match: ['apply', 'enroll', 'documents'], reply: 'To apply, submit an enquiry with student details and bring the birth certificate or previous Transfer Certificate during your campus visit.', action: 'Admission Checklist Shared' }
+        ]
+      }
+    };
+
+    let activePersona = 'agency';
+    let voiceEnabled = true;
+    let agentState = 'idle'; // idle | listening | thinking | speaking
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function setAgentState(state, label) {
+      agentState = state;
+      const badge = document.getElementById('callStatusBadge');
+      const micBtn = document.getElementById('micActionBtn');
+      const hint = document.getElementById('micHintText');
+
+      micBtn.classList.toggle('mic-pulse', state === 'listening' || state === 'speaking');
+      if (state === 'listening') {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span> Listening...';
+        hint.textContent = 'Listening — tap again to send';
+      } else if (state === 'thinking') {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Thinking (Gemini 3.8)...';
+        hint.textContent = 'Processing voice response...';
+      } else if (state === 'speaking') {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span> Speaking...';
+        hint.textContent = 'AI Voice Agent speaking';
+      } else {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ' + (label || 'Ready for Call');
+        hint.textContent = 'Tap microphone to speak';
+      }
+    }
+
+    function addTranscript(role, text, actionNote) {
+      const stream = document.getElementById('transcriptStream');
+      const row = document.createElement('div');
+      row.className = role === 'caller' ? 'flex justify-end' : 'flex justify-start';
+
+      if (role === 'caller') {
+        row.innerHTML = `
+          <div class="max-w-[82%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-blue-600 text-white text-sm leading-relaxed">
+            <span class="block text-[10px] uppercase tracking-wider text-blue-200 mb-0.5">Caller</span>
+            ${escapeHtml(text)}
+          </div>
+        `;
+      } else {
+        row.innerHTML = `
+          <div class="max-w-[88%] space-y-1.5">
+            <div class="px-4 py-3 rounded-2xl rounded-bl-sm bg-white/[0.05] border border-white/10 text-sm text-zinc-200 leading-relaxed">
+              <span class="block text-[10px] uppercase tracking-wider text-blue-400 mb-0.5">${escapeHtml(PERSONAS[activePersona].name)}</span>
+              ${escapeHtml(text)}
+            </div>
+            ${actionNote ? `<p class="text-[11px] text-emerald-400 pl-1 flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> ${escapeHtml(actionNote)}</p>` : ''}
+          </div>
+        `;
+      }
+      stream.appendChild(row);
+      stream.scrollTop = stream.scrollHeight;
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function speakBrowserFallback(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) {
+        setTimeout(() => setAgentState('idle'), 900);
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.02;
+        utter.onstart = () => setAgentState('speaking');
+        utter.onend = () => setAgentState('idle');
+        utter.onerror = () => setAgentState('idle');
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        setAgentState('idle');
+      }
+    }
+
+    async function processCallerTurn(transcriptText, audioBlob) {
+      const startTime = performance.now();
+      setAgentState('thinking');
+
+      const persona = PERSONAS[activePersona];
+      let reply = '';
+      let actionNote = '';
+      let spokenByServer = false;
+
+      // 1. When hosted on Vercel with /api/voice (Deepgram Nova-3 + Gemini 3.8 Flash + Aura-2)
+      if (window.location.protocol.startsWith('http') && !window.location.hostname.endsWith('github.io')) {
+        try {
+          const formData = new FormData();
+          formData.append('persona', activePersona);
+          if (audioBlob) formData.append('audio', audioBlob, 'caller.webm');
+          if (transcriptText) formData.append('text', transcriptText);
+
+          const res = await fetch('/api/voice', { method: 'POST', body: formData });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.transcript && !transcriptText) addTranscript('caller', data.transcript);
+            if (data.reply) {
+              reply = data.reply;
+              actionNote = 'Live Pipeline · Deepgram Nova-3 + Gemini 3.8 Flash + Aura-2';
+              if (data.audioBase64 && voiceEnabled) {
+                spokenByServer = true;
+                const audio = new Audio('data:audio/mpeg;base64,' + data.audioBase64);
+                audio.onplay = () => setAgentState('speaking');
+                audio.onended = () => setAgentState('idle');
+                audio.play().catch(() => setAgentState('idle'));
+              }
+            }
+          }
+        } catch (err) {}
+      }
+
+      // 2. Built-in instant interactive voice fallback (works in Canvas & GitHub Pages!)
+      if (!reply) {
+        await new Promise((r) => setTimeout(r, 450));
+        const lower = (transcriptText || '').toLowerCase();
+        const hit = persona.rules.find((r) => r.match.some((k) => lower.includes(k)));
+        if (hit) {
+          reply = hit.reply;
+          actionNote = hit.action;
+        } else {
+          reply = `Thanks for asking! As the ${persona.name}, I've noted your request and can connect you directly with our team for exact details.`;
+          actionNote = 'Note Logged · Ready for Follow-Up';
+        }
+      }
+
+      const elapsed = Math.round(performance.now() - startTime);
+      document.getElementById('latencyBadge').textContent = elapsed + ' ms';
+      addTranscript('agent', reply, actionNote);
+      if (!spokenByServer) speakBrowserFallback(reply);
+    }
+
+    async function toggleMicRecording() {
+      if (agentState === 'listening') {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+        } else {
+          setAgentState('idle');
+        }
+        return;
+      }
+
+      // Try live browser microphone capture (uses Deepgram /api/voice on Vercel, or SpeechRecognition fallback)
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach((tr) => tr.stop());
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            addTranscript('caller', '[Voice audio captured]');
+            processCallerTurn('', blob);
+          };
+          mediaRecorder.start();
+          setAgentState('listening');
+          return;
+        } catch (err) {
+          // Graceful fallback if mic permission isn't granted in preview
+          const sample = PERSONAS[activePersona].samples[0];
+          addTranscript('caller', sample);
+          processCallerTurn(sample, null);
+        }
+      } else {
+        const sample = PERSONAS[activePersona].samples[0];
+        addTranscript('caller', sample);
+        processCallerTurn(sample, null);
+      }
+    }
+
+    function selectPersona(key) {
+      activePersona = key;
+      const p = PERSONAS[key];
+      document.getElementById('personaDesc').textContent = p.desc;
+      document.querySelectorAll('.persona-btn').forEach((btn) => {
+        const active = btn.dataset.persona === key;
+        btn.className = active
+          ? 'persona-btn px-4 py-2 rounded-full text-xs font-medium bg-blue-600 text-white transition'
+          : 'persona-btn px-4 py-2 rounded-full text-xs font-medium bg-white/[0.05] border border-white/10 text-zinc-300 hover:text-white transition';
+      });
+      document.getElementById('samplePrompts').innerHTML = p.samples.map((s) => `
+        <button type="button" data-sample-say="${escapeHtml(s)}" class="px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-[11px] text-zinc-300 hover:text-white hover:border-blue-400/50 transition text-left">
+          "${escapeHtml(s)}"
+        </button>
+      `).join('');
+
+      document.getElementById('transcriptStream').innerHTML = '';
+      addTranscript('agent', p.greeting, 'Voice Session Ready');
+      setAgentState('idle');
+    }
+
+    // 60fps Reactive Orbital Voice Visualizer
+    const orbCanvas = document.getElementById('voiceOrbCanvas');
+    const octx = orbCanvas.getContext('2d');
+    let ow = 300, oh = 220;
+
+    function resizeOrb() {
+      const rect = orbCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ow = rect.width || 300;
+      oh = rect.height || 220;
+      orbCanvas.width = Math.floor(ow * dpr);
+      orbCanvas.height = Math.floor(oh * dpr);
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawOrb(t) {
+      octx.clearRect(0, 0, ow, oh);
+      const cx = ow / 2, cy = oh / 2;
+      const energy = agentState === 'speaking' ? 1.0 : agentState === 'listening' ? 0.85 : agentState === 'thinking' ? 0.55 : 0.22;
+
+      for (let ring = 0; ring < 3; ring++) {
+        octx.beginPath();
+        const baseR = 54 + ring * 20;
+        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.12) {
+          const wobble = Math.sin(a * (3 + ring) + t * 0.0035 * (ring + 1)) * (10 * energy);
+          const r = baseR + wobble;
+          const x = cx + Math.cos(a) * r;
+          const y = cy + Math.sin(a) * r;
+          if (a === 0) octx.moveTo(x, y);
+          else octx.lineTo(x, y);
+        }
+        octx.closePath();
+        octx.strokeStyle = `rgba(96, 165, 250, ${(0.45 - ring * 0.12) * (0.5 + energy * 0.7)})`;
+        octx.lineWidth = ring === 0 ? 1.8 : 1.1;
+        octx.stroke();
+      }
+      requestAnimationFrame(drawOrb);
+    }
+
+    // Event Wiring
+    document.getElementById('personaSwitcher').addEventListener('click', (e) => {
+      const btn = e.target.closest('.persona-btn');
+      if (btn) selectPersona(btn.dataset.persona);
+    });
+    document.getElementById('samplePrompts').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sample-say]');
+      if (!btn) return;
+      const say = btn.dataset.sampleSay;
+      addTranscript('caller', say);
+      processCallerTurn(say, null);
+    });
+    document.getElementById('textVoiceForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('textVoiceInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      addTranscript('caller', val);
+      processCallerTurn(val, null);
+    });
+    document.getElementById('micActionBtn').addEventListener('click', toggleMicRecording);
+    document.getElementById('clearCallBtn').addEventListener('click', () => selectPersona(activePersona));
+    document.getElementById('audioToggleBtn').addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('audioToggleLabel').textContent = voiceEnabled ? 'Voice On' : 'Muted';
+      document.getElementById('audioToggleIcon').setAttribute('data-lucide', voiceEnabled ? 'volume-2' : 'volume-x');
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (window.lucide) window.lucide.createIcons();
+    });
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const isLight = document.documentElement.classList.toggle('light');
+      document.getElementById('themeIcon').setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    window.addEventListener('resize', resizeOrb);
+    resizeOrb();
+    requestAnimationFrame(drawOrb);
+    selectPersona('agency');
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+</body>
+</html>
